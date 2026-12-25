@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import PortfolioGrid from './PortfolioGrid';
 import { useNavigate } from 'react-router-dom';
 import { vi } from 'vitest';
@@ -9,16 +9,16 @@ vi.mock('react-router-dom', () => ({
 }));
 
 describe('PortfolioGrid Component', () => {
-  let mockNavigate: any;
-  let playMock: any;
-  let pauseMock: any;
+  let mockNavigate: ReturnType<typeof vi.fn<[], void>>;
+  let playMock: ReturnType<typeof vi.fn<[], Promise<void>>>;
+  let pauseMock: ReturnType<typeof vi.fn<[], void>>;
 
   beforeEach(() => {
-    mockNavigate = vi.fn();
-    (useNavigate as any).mockReturnValue(mockNavigate);
+    mockNavigate = vi.fn<[], void>();
+    vi.mocked(useNavigate).mockReturnValue(mockNavigate);
 
-    playMock = vi.fn().mockResolvedValue(undefined);
-    pauseMock = vi.fn();
+    playMock = vi.fn<[], Promise<void>>().mockResolvedValue(undefined);
+    pauseMock = vi.fn<[], void>();
 
     window.HTMLMediaElement.prototype.play = playMock;
     window.HTMLMediaElement.prototype.pause = pauseMock;
@@ -44,9 +44,11 @@ describe('PortfolioGrid Component', () => {
     if (wheelspinBand) {
       fireEvent.mouseEnter(wheelspinBand);
       expect(playMock).toHaveBeenCalled();
+      await waitFor(() => expect(wheelspinBand).toHaveClass('is-playing'));
 
       fireEvent.mouseLeave(wheelspinBand);
       expect(pauseMock).toHaveBeenCalled();
+      expect(wheelspinBand).not.toHaveClass('is-playing');
     }
   });
 

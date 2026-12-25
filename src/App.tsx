@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar';
 import PortfolioGrid from './components/PortfolioGrid';
-import WheelspinEngine from './projects/wheelspin/WheelspinEngine';
 import './styles/index.css';
+
+const WheelspinEngine = lazy(() => import('./projects/wheelspin/WheelspinEngine'));
 
 const PageWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
@@ -42,14 +43,16 @@ const AnimatedRoutes = () => {
                 <Route path="/wheelspin" element={
                     <PageWrapper>
                         <main className="case-study-hero">
-                            <WheelspinEngine />
+                            <Suspense fallback={<div className="case-study-loading">LOADING ENGINE...</div>}>
+                                <WheelspinEngine />
+                            </Suspense>
                         </main>
                     </PageWrapper>
                 } />
                 {/* Fallback for other projects */}
                 <Route path="/:id" element={
                     <PageWrapper>
-                        <main style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <main className="coming-soon-page">
                             <h1 className="reg-error" data-text="COMING SOON">COMING SOON</h1>
                         </main>
                     </PageWrapper>

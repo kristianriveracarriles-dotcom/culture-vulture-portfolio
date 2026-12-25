@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect } from 'vitest';
 import Navbar from './Navbar';
@@ -41,5 +41,13 @@ describe('Navbar Component', () => {
 
     expect(linkElement).toBeInTheDocument();
     expect(linkElement).toHaveAttribute('href', '/');
+  });
+
+  it('opens and closes the overlay menu', () => {
+    renderNavbar();
+    fireEvent.click(screen.getByText('MENU'));
+    expect(screen.getByRole('dialog', { name: 'Site navigation' })).toBeInTheDocument();
+    fireEvent.click(screen.getByText('[CLOSE]'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });
