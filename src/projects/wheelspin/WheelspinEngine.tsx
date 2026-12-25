@@ -109,14 +109,24 @@ function RiveWheelContent({ skin, config }: { skin: Skin; config: WheelConfig })
       if (typeof setResultTitle === 'function') setResultTitle(config.title);
       if (typeof setResultDescription === 'function') setResultDescription(config.description);
     }
-  }, [rive, mainInstance, skin, config, sSetters]);
+  }, [
+    rive,
+    mainInstance,
+    skin,
+    config,
+    sSetters,
+    setBrand,
+    setButtonText,
+    setResultTitle,
+    setResultDescription,
+  ]);
 
   // Handle Spin Event
   useEffect(() => {
     if (!rive) return;
 
-    const handleRiveEvent = (e: any) => {
-      if (e.data) {
+    const handleRiveEvent = (e: { data?: unknown }) => {
+      if (e.data && typeof e.data === "object") {
         const { name } = e.data as RiveEventPayload;
         if (name === spinEventName && setResultSliceNumber) {
           setResultSliceNumber(0);
@@ -157,61 +167,59 @@ export function LogicPanel({
   return (
     <div className={`logic-panel-container ${isOpen ? "open" : ""}`}>
       <div className="logic-display">
-        <button className="close-panel-btn" onClick={() => setIsOpen(false)}>
+        <button type="button" className="close-panel-btn" onClick={() => setIsOpen(false)}>
           [CLOSE_PANEL]
         </button>
         <h2 className="category-label">&gt; LOGIC_CUSTOMIZER</h2>
-      
-      <div className="logic-section" style={{ marginTop: '1rem' }}>
-        <div className="logic-item">
-          <span className="logic-label">TITLE:</span>
-          <input 
-            className="logic-value" 
-            style={{ background: 'transparent', border: 'none', color: 'var(--color-accent)', textAlign: 'right', outline: 'none' }}
-            value={config.title} 
-            maxLength={50}
-            onChange={(e) => setConfig({ ...config, title: e.target.value.slice(0, 50) })} 
-          />
-        </div>
 
-        <div className="logic-item">
-          <span className="logic-label">OUTCOME (1-12):</span>
-          <input 
-            className="logic-value"
-            type="number"
-            min="1"
-            max="12"
-            style={{ background: 'transparent', border: 'none', color: 'var(--color-accent)', textAlign: 'right', width: '50px', outline: 'none' }}
-            value={config.outcomeIndex + 1} 
-            onChange={(e) => {
-              const val = parseInt(e.target.value);
-              if (!isNaN(val) && val >= 1 && val <= 12) {
-                setConfig({ ...config, outcomeIndex: val - 1 });
-              }
-            }}
-          />
-        </div>
-        
-        <div className="logic-item" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
-          <span className="logic-label" style={{ marginBottom: '0.5rem' }}>SLICE_VALUES:</span>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px', width: '100%' }}>
-            {config.slices.map((s, i) => (
-              <input 
-                key={i} 
-                maxLength={15}
-                style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: 'var(--color-text)', fontSize: '0.7rem', padding: '2px 5px' }}
-                value={s} 
-                onChange={(e) => handleSliceChange(i, e.target.value)} 
-                placeholder={`S${i+1}`}
-              />
-            ))}
+        <div className="logic-section">
+          <div className="logic-item">
+            <span className="logic-label">TITLE:</span>
+            <input
+              className="logic-value logic-value--text"
+              value={config.title}
+              maxLength={50}
+              onChange={(e) => setConfig({ ...config, title: e.target.value.slice(0, 50) })}
+            />
+          </div>
+
+          <div className="logic-item">
+            <span className="logic-label">OUTCOME (1-12):</span>
+            <input
+              className="logic-value logic-value--number"
+              type="number"
+              min="1"
+              max="12"
+              value={config.outcomeIndex + 1}
+              onChange={(e) => {
+                const val = parseInt(e.target.value, 10);
+                if (!isNaN(val) && val >= 1 && val <= 12) {
+                  setConfig({ ...config, outcomeIndex: val - 1 });
+                }
+              }}
+            />
+          </div>
+
+          <div className="logic-item logic-item--stacked">
+            <span className="logic-label">SLICE_VALUES:</span>
+            <div className="logic-slice-grid">
+              {config.slices.map((s, i) => (
+                <input
+                  key={i}
+                  className="logic-slice-input"
+                  maxLength={15}
+                  value={s}
+                  onChange={(e) => handleSliceChange(i, e.target.value)}
+                  placeholder={`S${i + 1}`}
+                />
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="status-box" style={{ marginTop: '1rem', padding: '0.5rem', border: '1px solid var(--color-accent)', fontSize: '0.7rem' }}>
-        SKIN_CONTROL_ACTIVE: TRUE
-      </div>
+        <div className="status-box">
+          SKIN_CONTROL_ACTIVE: TRUE
+        </div>
       </div>
     </div>
   );
@@ -229,41 +237,40 @@ export default function WheelspinEngine() {
 
   return (
     <div className="case-study-grid">
-        <button
-            className="fab-logic-toggle"
-            onClick={() => setIsPanelOpen(!isPanelOpen)}
-            aria-label="Toggle Logic Panel"
-        >
-            ⚙️
-        </button>
-        <div className="rive-portal">
-             <div className="skin-selector" style={{ position: 'absolute', top: '10px', left: '10px', zIndex: 10, display: 'flex', gap: '5px' }}>
-                {SKINS.map((skin) => (
-                    <button
-                        key={skin.id}
-                        style={{ 
-                            background: currentSkin.id === skin.id ? 'var(--color-accent)' : 'rgba(0,0,0,0.5)',
-                            color: '#fff',
-                            border: '1px solid var(--color-accent)',
-                            fontSize: '0.6rem',
-                            padding: '2px 8px',
-                            cursor: 'pointer'
-                        }}
-                        onClick={() => setCurrentSkin(skin)}
-                    >
-                        {skin.name}
-                    </button>
-                ))}
-            </div>
-            <RiveWheelContent key={currentSkin.id} skin={currentSkin} config={config} />
+      <button
+        type="button"
+        className="fab-logic-toggle"
+        onClick={() => setIsPanelOpen(!isPanelOpen)}
+        aria-label="Toggle Logic Panel"
+        aria-expanded={isPanelOpen}
+      >
+        ⚙️
+      </button>
+      <div className="rive-portal">
+        <div className="skin-selector" role="group" aria-label="Wheelspin skin selector">
+          {SKINS.map((skin) => (
+            <button
+              key={skin.id}
+              type="button"
+              className={`skin-btn ${currentSkin.id === skin.id ? "skin-btn--active" : ""}`}
+              aria-pressed={currentSkin.id === skin.id}
+              onClick={() => setCurrentSkin(skin)}
+            >
+              {skin.name}
+            </button>
+          ))}
         </div>
-        
-        <LogicPanel 
-            config={config} 
-            setConfig={setConfig} 
-            isOpen={isPanelOpen}
-            setIsOpen={setIsPanelOpen}
-        />
+        <div className="rive-stage">
+          <RiveWheelContent key={currentSkin.id} skin={currentSkin} config={config} />
+        </div>
+      </div>
+
+      <LogicPanel
+        config={config}
+        setConfig={setConfig}
+        isOpen={isPanelOpen}
+        setIsOpen={setIsPanelOpen}
+      />
     </div>
   );
 }

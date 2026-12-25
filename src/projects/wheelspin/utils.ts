@@ -8,8 +8,11 @@ import {
 
 const ASSET_PATH = "/assets/rive/";
 
-const imageCache = new Map<string, Promise<any>>();
-const fontCache = new Map<string, Promise<any>>();
+type DecodedImage = Awaited<ReturnType<typeof decodeImage>>;
+type DecodedFont = Awaited<ReturnType<typeof decodeFont>>;
+
+const imageCache = new Map<string, Promise<DecodedImage | null>>();
+const fontCache = new Map<string, Promise<DecodedFont | null>>();
 
 const fetchAndDecodeAsset = <T>(
   url: string,
@@ -42,8 +45,33 @@ const fetchAndDecodeAsset = <T>(
   });
 };
 
+/**
+ * Sanitizes Rive asset filenames to prevent path traversal and URL manipulation.
+ * Iteratively decodes URI sequences, strips control chars, separators, and query/hash
+ * delimiters, and removes all '..' segments.
+ */
 export const sanitizeAssetName = (name: string): string => {
-  return name.replace(/^(\.\.[\/\\])+/g, "").replace(/[\/\\]/g, "");
+  if (!name) return "";
+  let sanitized = name;
+  try {
+    let prev = "";
+    while (sanitized !== prev && sanitized.includes("%")) {
+      prev = sanitized;
+      sanitized = decodeURIComponent(sanitized);
+    }
+  } catch {
+    // Keep current string if percent-encoding is malformed
+  }
+  // Strip null bytes and ASCII control characters
+  // eslint-disable-next-line no-control-regex
+  sanitized = sanitized.replace(/[\x00-\x1f\x7f]/g, "");
+  // Strip path separators, query strings, and hash delimiters
+  sanitized = sanitized.replace(/[/\\?#]/g, "");
+  // Iteratively remove '..' sequences so nested patterns like '....//' cannot survive
+  while (sanitized.includes("..")) {
+    sanitized = sanitized.replace(/\.\./g, "");
+  }
+  return sanitized;
 };
 
 const setImageAsset = (asset: ImageAsset): void => {
@@ -66,7 +94,7 @@ const setFontAsset = (asset: FontAsset): void => {
     fontCache,
     "font",
     decodeFont,
-    (font) => asset.setFont(font as any)
+    (font) => asset.setFont(font as unknown as Parameters<FontAsset["setFont"]>[0])
   );
 };
 
