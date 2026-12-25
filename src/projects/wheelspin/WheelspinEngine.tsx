@@ -4,13 +4,19 @@ import {
   Fit,
   Layout,
   RiveEventPayload,
+  RuntimeLoader,
   useRive,
   useViewModelInstanceNumber,
   useViewModelInstanceEnum,
   useViewModelInstanceString,
 } from "@rive-app/react-webgl2";
+import riveWasmUrl from "@rive-app/webgl2/rive.wasm?url";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { riveAssetLoaderHandler } from "./utils";
+
+// Serve the WebGL2 WASM runtime locally from Vite instead of external unpkg/jsdelivr CDNs
+RuntimeLoader.setWasmUrl(riveWasmUrl);
+RuntimeLoader.setWasmFallbackUrl(riveWasmUrl);
 
 const STATE_MACHINE_NAME = "State Machine 1";
 const ASSET_PATH = "/assets/rive/";
@@ -56,6 +62,7 @@ const RIVE_LAYOUT = new Layout({ fit: Fit.Contain, alignment: Alignment.Center }
 function RiveWheelContent({ skin, config }: { skin: Skin; config: WheelConfig }) {
   const configRef = useRef(config);
   configRef.current = config;
+  const [loadStatus, setLoadStatus] = useState<"loading" | "ready" | "error">("loading");
 
   const { rive, RiveComponent } = useRive({
     src: `${ASSET_PATH}${skin.file}`,
@@ -65,7 +72,11 @@ function RiveWheelContent({ skin, config }: { skin: Skin; config: WheelConfig })
     autoplay: true,
     autoBind: true,
     assetLoader: riveAssetLoaderHandler,
-    onLoadError: (e) => console.error(`[Rive Error] Failed to load ${skin.name}:`, e),
+    onLoad: () => setLoadStatus("ready"),
+    onLoadError: (e) => {
+      console.error(`[Rive Error] Failed to load ${skin.name}:`, e);
+      setLoadStatus("error");
+    },
   });
 
   const mainInstance = rive?.viewModelInstance;
@@ -143,7 +154,18 @@ function RiveWheelContent({ skin, config }: { skin: Skin; config: WheelConfig })
     return () => rive.off(EventType.RiveEvent, handleRiveEvent);
   }, [rive, setResultSliceNumber, setResultPrize, setResultPrize2]);
 
-  return <RiveComponent />;
+  return (
+    <>
+      <RiveComponent />
+      {loadStatus !== "ready" && (
+        <div className={`rive-status rive-status--${loadStatus}`} role="status">
+          {loadStatus === "loading"
+            ? `LOADING ${skin.name.toUpperCase()}...`
+            : `FAILED TO LOAD ${skin.file}`}
+        </div>
+      )}
+    </>
+  );
 }
 
 export function LogicPanel({ 
